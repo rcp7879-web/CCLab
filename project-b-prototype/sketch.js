@@ -4,6 +4,11 @@ let doors = [];
 let doorIndex = 1;
 let clicksNeeded = 10;
 let currentClicks = 0;
+let totalClicks = 0;
+let s = "Bro this must be very boring to you, Just stop. "
+
+
+
 
 
 
@@ -33,19 +38,31 @@ function draw() {
   let d = doors[doorIndex];
   d.display();
   d.checkMouse();
+  fill(0);
+  textSize(32);
+  textAlign(CENTER);
 
-
+  text("Clicks: " + totalClicks, 120, 50);
+  if (totalClicks >= 1000) { //Positiv Response 
+    text("Oh ok, a hard worker here.", 500, 100);
+  } else if (totalClicks >= 100) { //Negative Response
+    text(s, 500, 500);
+  }
 }
 
+
+
+
 function mouseReleased() {
+  totalClicks++;
   currentClicks++;
   if (currentClicks >= clicksNeeded) {
     currentClicks = 0;
     doors.push(doors.splice(0, 1)[0]);
     clicksNeeded += 10;
-
   }
 }
+
 
 
 
@@ -90,6 +107,7 @@ class Door {
       // out
     }
   }
+
 
 
   display() {
