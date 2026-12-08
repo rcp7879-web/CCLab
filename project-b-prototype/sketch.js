@@ -105,7 +105,7 @@ function draw() {
   textSize(32);
   textAlign(CENTER);
   textFont('Times New Roman')
-  text("Clicks: " + totalClicks, 120, 50);
+  //text("Clicks: " + totalClicks, 120, 50);
   if (totalClicks >= 1000) {
     text("In life it may seem hard, but you proven that you are a warrior!", 500, 580);
   } else if (totalClicks >= 900) {
