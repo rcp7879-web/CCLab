@@ -1,87 +1,168 @@
 let images = [];
 let sounds = [];
 let doors = [];
-let doorIndex = 1;
+let doorIndex = 0;
 let clicksNeeded = 10;
 let currentClicks = 0;
 let totalClicks = 0;
-let s = "Bro this must be very boring to you, Just stop. "
-
-
-
-
+let s = "Bro this must be very boring to you, Just stop."
+//let leaderBoard = [];
+//let nameInput;
+//let saveBtn;
+// Global SoftClicks settings
+let pressStartTime = 0;
+let minClickMs = 10;
+//Door change recreation of animation:
+let zooming = false;
+let zoomScale = 1;
+let zoomState = "none"
+let totalDoors = 20;
 
 
 async function setup() {
   //createCanvas(windowWidth, windowHeight);
   createCanvas(1000, 600);
 
-  images[0] = await loadImage("assets/door0.png");
-  images[1] = await loadImage("assets/door1.png");
-  images[2] = await loadImage("assets/door2.png");
-  images[3] = await loadImage("assets/door3.png");
-  images[4] = await loadImage("assets/door4.png");
-  images[5] = await loadImage("assets/door5.png");
-  images[6] = await loadImage("assets/door6.png");
 
-  sounds[0] = await loadSound("assets/beat0.mp3");
-  sounds[1] = await loadSound("assets/beat1.mp3");
-  sounds[2] = await loadSound("assets/beat2.mp3");
-  sounds[3] = await loadSound("assets/beat3.mp3");
-  sounds[4] = await loadSound("assets/beat4.mp3");
-  sounds[5] = await loadSound("assets/beat5.mp3");
-  sounds[6] = await loadSound("assets/beat6.mp3");
+  let imagePromises = [];
+  let soundPromises = [];
+
+  for (let i = 0; i < totalDoors; i++) {
+    imagePromises.push(loadImage("assets/door" + i + ".png"));
+    soundPromises.push(loadSound("assets/beat" + i + ".mp3"));
+  }
 
 
-  doors[0] = new Door(width / 2, height / 2, images[0], sounds[0]);
-  doors[1] = new Door(width / 2, height / 2, images[1], sounds[1]);
-  doors[2] = new Door(width / 2, height / 2, images[2], sounds[2]);
-  doors[3] = new Door(width / 2, height / 2, images[3], sounds[3]);
-  doors[4] = new Door(width / 2, height / 2, images[4], sounds[4]);
-  doors[5] = new Door(width / 2, height / 2, images[5], sounds[5]);
-  doors[6] = new Door(width / 2, height / 2, images[6], sounds[6]);
+  images = await Promise.all(imagePromises);
+  sounds = await Promise.all(soundPromises);
+
+
+  for (let i = 0; i < totalDoors; i++) {
+    doors[i] = new Door(width / 2, height / 2, images[i], sounds[i]);
+  }
 }
 
+
+
+
+
+
+// let saved = getItem("door_clicker_leaderboard")
+//  if (saved) {
+//   leaderBoard = saved;
+// } else {
+// leaderBoard
+//   { name: "MASTER", score 600 },
+//  { name: "KNOCKER", score: 250 },
+//   { name: "ROOKIE", score: 50 }
+// ];
+// }
+// }
+
+
 function draw() {
-  background(220);
+  background(0, 0, 0);
+
+  if (doors.length < totalDoors) return;
+
+
+
+
+
   let d = doors[doorIndex];
-  d.display();
-  d.checkMouse();
-  fill(0);
+  if (!d) return;
+  if (zoomState != "none") {
+    if (zoomState == "disappear") {
+      zoomScale -= 0.04;
+      if (zoomScale <= 0) {
+        doorIndex = (doorIndex + 1) % doors.length;
+        zoomScale = 3.0;
+        zoomState = "appear";
+      }
+    } else if (zoomState == "appear") {
+      zoomScale -= 0.06;
+      if (zoomScale <= 1) {
+        zoomScale = 1;
+        zoomState = "none";
+      }
+    }
+
+    push();
+    translate(width / 2, height / 2);
+    scale(max(0, zoomScale));
+    imageMode(CENTER);
+    image(doors[doorIndex].img, 0, 0, doors[doorIndex].w, doors[doorIndex].h);
+    pop();
+  } else {
+    d.display();
+    d.checkMouse();
+  }
+
+
+
+
+  fill(255, 255, 255);
   textSize(32);
   textAlign(CENTER);
-
+  textFont('Times New Roman')
   text("Clicks: " + totalClicks, 120, 50);
-  if (totalClicks >= 500) { //Positiv Response 
-    text("Oh ok, a hard worker here.", 500, 100);
-  } else if (totalClicks >= 100) { //Negative Response
-    text(s, 500, 500);
-    if (totalClicks >= 600) {
-      text("Your a very hard worker, great job!")
+  if (totalClicks >= 1000) {
+    text("In life it may seem hard, but you proven that you are a warrior!", 500, 580);
+  } else if (totalClicks >= 900) {
+    text("They may be hard, but some positive talk can help you keep going", 500, 580);
+  } else if (totalClicks >= 800) {
+    text("These doors signify our tasks and journeys.", 500, 580);
+  } else if (totalClicks >= 700) {
+    text("Everytime things get harder or complicated, dont give up!", 500, 580);
+  } else if (totalClicks >= 500) {
+    text("Keep going, keep at it, don't give up!", 500, 580);
+  } else if (totalClicks >= 460) {
+    text("You're doing very good, it may seem not a lot but you move forward.", 500, 580);
+  } else if (totalClicks >= 380) {
+    text("You're a very hard worker, great job!", 500, 580);
+  } else if (totalClicks >= 100) {
+    text(s, 500, 580);
+  }
+}
+
+
+function mouseReleased() {
+  if (zoomState != "none") return; // Ignore clicks during zoom
+
+  if (doors[doorIndex].isMouseInside()) {
+    let holdDuration = millis() - pressStartTime;
+    if (holdDuration >= minClickMs) {
+      totalClicks++;
+      currentClicks++;
+
+      // Trigger transition for the current door, then move to the next
+      if (currentClicks >= clicksNeeded) {
+        currentClicks = 0;
+        clicksNeeded = Math.floor(clicksNeeded * 1.5); // Each next door needs more clicks
+        zoomState = "disappear";
+        zoomScale = 1;
+      }
     }
   }
 }
 
 
 
-
-
-
-function mouseReleased() {
-  totalClicks++;
-  currentClicks++;
-  if (currentClicks >= clicksNeeded) {
-    currentClicks = 0;
-    doors.push(doors.splice(0, 1)[0]);
-    clicksNeeded += 10;
-  }
+if (currentClicks >= clicksNeeded) {
+  currentClicks = 0;
+  zooming = true;
+  zoomScale = 1;
 }
 
 
 
 
 
-
+function mousePressed() {
+  if (zoomState == "none" && doors[doorIndex].isMouseInside()) {
+    pressStartTime = millis();
+  }
+}
 
 
 // class: unique, singular, starting with capital letter
@@ -93,59 +174,50 @@ class Door {
     this.h = 400;
     this.img = img;
     this.snd = snd;
-    //
-    this.r = random(255);
-    this.g = random(255);
-    this.b = random(255);
+    this.knockedThisPress = false;
   }
 
-  checkMouse() {
-    if (
+
+  isMouseInside() {
+    return (
       mouseX > this.x - this.w / 2 &&
       mouseX < this.x + this.w / 2 &&
       mouseY > this.y - this.h / 2 &&
-      mouseY < this.y + this.h / 2
-    ) {
-      // in
-      if (mouseIsPressed) {
-        this.r = random(255);
-        this.g = random(255);
-        this.b = random(255);
+      mouseY < this.y + this.h / 2);
+  }
+  // in  
+  checkMouse() {
+    if (this.isMouseInside()) {
+      if (mouseIsPressed && millis() - pressStartTime >= minClickMs) {
+        if (!this.knockedThisPress)
+          scale(1.05); // +5%
         // knocking on the door;
         if (this.snd.isPlaying() == false) {
           this.snd.play();
         }
-
       }
-    } else {
-      // out
     }
   }
-
-
-
   display() {
     push();
     translate(this.x, this.y);
-    if (mouseIsPressed) {
-      scale(1.05); // +5%
-      console.log()
+
+    if (this.isMouseInside() && mouseIsPressed) {
+      let held = millis() - pressStartTime;
+      if (held >= minClickMs) {
+        scale(1.05)
+      } else {
+        scale(0.97)
+      }
     }
     fill(this.r, this.g, this.b);
     rectMode(CENTER);
     rect(0, 0, this.w, this.h);
-
     imageMode(CENTER);
-    // tint(this.r, this.g, this.b);
     image(this.img, 0, 0, this.w, this.h);
-
-
     pop();
   }
 }
-
-
-
 
 
 
